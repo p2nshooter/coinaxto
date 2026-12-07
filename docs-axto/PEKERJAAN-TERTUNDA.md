@@ -1,4 +1,43 @@
-# Pekerjaan tertunda axto.io — dicatat sebelum aliran dana baru dikerjakan
+# Pekerjaan tertunda axto.io
+
+## ★ 7 Des 2026 — aturan baru & urutan kerja (menggantikan urutan 3 Des)
+Aturan lengkap + pemahaman rinci: `ATURAN-7DES-2026.md` (buyback 46,5 % dari harga perdana, Address 1–3, gugur di Address
+ke-4 → dana ke Owner, promo 55/60/65 %, voucher, NFT gift, USDC, portal member/admin, menu OpenSea hanya yang terlisting).
+
+**Urutan kerja (perintah pemilik 7 Des no. 32–33):**
+1. Catat aturan & pekerjaan tertunda (berkas ini + `ATURAN-7DES-2026.md`) — **selesai 7 Des**.
+2. Hentikan produksi GPU & semua mesin otomatis axto.io (cron worker `axto-web` akun lama: lelang, pasar, cashout koin,
+   pembayaran, staking, Telegram, GPU tiap 5 menit) dan jembatan worker; lalu hapus mesin yang tidak relevan.
+3. Galeri museum menampilkan SELURUH NFT yang pernah dibuat (±ratusan juta), total per galeri, desain mewah, homepage dengan
+   animasi „running stok“ acak + narasi keistimewaan & buyback (bahasa elegan, tanpa rahasia), SEO kuat, ID + EN — situs
+   statis di Cloudflare Pages akun axto.io (`axto-statis.yml`).
+4. Rancang Kas NFT v3 (aturan 7 Des) + kontrak token baru dengan kait perpindahan + registri member; uji keamanan penuh
+   (unit, fuzz, simulasi Base nyata); lapor ke pemilik sebelum deploy.
+5. Portal member (email + wallet, invoice, status buyback) & portal admin (pantau member, CRUD voucher/promo).
+6. Menu OpenSea hanya NFT terlisting + menu terpisah (sudah di OpenSea / belum di OpenSea, keduanya bisa dibeli di axto.io).
+7. Pindahkan semua skrip & kontrak koin AXTO ke repo coinaxto, hapus dari repo axto; hapus workflow axto yang tidak relevan.
+8. Sesudah 100 % live: pekerjaan NFT tertunda (bagian A di bawah: Al-Qur'an v2 — listing diperbarui dengan aturan terbaru,
+   kitab & hadits dari tangkapan layar pemilik, Heroes, G-), lalu aisign.my.id (statis, SEO, promosi acak stok axto.io),
+   promosi axto.io & luaja.com di semua situs, semua situs statis (termasuk web muslim), PR terbuka dibersihkan.
+
+### Keadaan 7 Des 2026 (diperiksa langsung)
+- Workflow axto aktif: hanya `axto-statis.yml` (situs statis). `kas-nft.yml`, `galeri-kanvas.yml`, `opensea-list.yml` dan
+  ±60 lainnya mati (disabled). PR #80 (Al-Qur'an v2) sudah masuk; v2 belum di-deploy.
+- Kas NFT v2 TIDAK di-deploy (aturan lama) — diganti v3.
+- Worker akun lama `axto-web` masih memiliki cron `*/5 * * * *` (lelang, pasar, cashout koin, pembayaran, staking,
+  Telegram, GPU seri G-) dan `17 2 * * *` (cadangan) → dihentikan pada langkah 2.
+- Akun CF yang terhubung ke Claude saat ini hanya berisi worker `jembatan` (meneruskan domain ke worker akun lama).
+- Deploy statis axto.io (run 47806030521) sedang berjalan; langkah domain memindah axto.io & www dari worker ke Pages
+  (mengakhiri galat 1027 dan jembatan untuk axto.io).
+- PR terbuka di semua repo: ulyah.com #494 (dependabot), Sukakarya #51 (sesi lain) — dibereskan di langkah 8.
+- Kontrak koin yang masih di repo axto: `AxtoToken`, `AxtoSale`, `AxtoVesting`, `AxtoLock`, `AxtoCoinVoucher` (+ `koin/`,
+  `market/koin-terbit.mjs`, modul COIN/STAKE worker) → dipindah ke coinaxto (langkah 7). `AxtoAuctionHouse` (lelang) tidak
+  relevan lagi (harga tetap).
+
+---
+
+## Arsip 3 Des 2026 (urutan lama; aturan buyback 48,75 % di sini sudah DIGANTI aturan 7 Des)
+
 
 Pemilik, 3 Des 2026: „Kerjakan ini dulu, jgn ngelakuin apapun dulu sebelum anda memahami secara rinci apa yg akan anda
 lakukan. Catat dulu seluruh pekerjaan tertunda dengan rinci, jika pekerjaan ini sudah 100% live lanjut ke pekerjaan tertunda
