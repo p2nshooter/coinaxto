@@ -78,7 +78,19 @@ Tanpa hak buyback: seluruh pembayaran ke Owner; royalti penjualan ulang koleksi 
   kedaluwarsa, dipakai ulang; izin BuyBack habis; jeda darurat; fuzz rumus; uji e2e di fork Base dengan USDC asli.
 - Laporan uji + alamat kontrak (testnet Base Sepolia dulu) dikirim ke pemilik sebelum mainnet.
 
-## 8. Yang perlu jawaban pemilik
+## 8. Status kode (7 Des 2026)
+- `kontrak-kas-v3/src/AxtoKasV3.sol` + `AxtoMuseum721.sol` (repo privat ini; bukan repo publik axto). Uji:
+  `cd docs-axto/kontrak-kas-v3 && npm i && npm test` → **12/12 lulus** di ganache (chainId 8453): rumus semua tingkat promo ×
+  voucher, gift, uang langsung ke 2 wallet akhir (kas selalu 0 USDC), kutipan palsu/kedaluwarsa/dipakai ulang/diubah,
+  estafet 1→2→3, simulasi gambar ($1.000 → gratis → $10.000 → terima $465), gugur Address 4 → Owner, gugur saat izin habis
+  (utang → dilunasi siapa saja), kirim ke diri sendiri tidak dihitung, operator dihitung, buyback sekali & hanya member,
+  terkirim tanpa safeTransfer bisa diambil kembali, dijual lagi dari museum dengan catatan baru, rem darurat, hak akses,
+  total keluar BuyBack ≤ total masuk.
+- Tahap 1 = penjualan galeri baru di axto.io. Tahap 2 (sesudah jawaban §9 no. 4) = koleksi lama di OpenSea (pencatatan
+  penjualan OpenSea + bukti urutan pemegang dari log publik).
+- Belum: uji fork Base dengan USDC asli, deploy Base Sepolia, audit mandiri kedua, portal (kutipan + invoice).
+
+## 9. Yang perlu jawaban pemilik
 1. „1 NFT = 1 Smart Contract“: catatan terkunci per NFT di satu Kas (rancangan ini) atau kontrak klon per NFT?
 2. Wallet BuyBack memberi izin (`approve`) USDC ke Kas agar buyback & gugur bisa otomatis — setuju? (tanpa izin itu
    pembayaran otomatis tidak mungkin dari wallet biasa).
