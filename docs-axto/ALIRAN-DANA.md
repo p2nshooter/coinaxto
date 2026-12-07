@@ -1,5 +1,9 @@
 # Aliran dana axto.io — NFT & koin AXTO (aturan pemilik 3 Des 2026). Baca sebelum menyentuh uang, harga, atau wallet.
 
+> **DIGANTI SEBAGIAN 7 Des 2026**: aturan buyback (48,75 %, hanya pembeli pertama) diganti `ATURAN-7DES-2026.md` — buyback
+> 46,5 % bersih dari harga perdana, Address 1–3, gugur di Address ke-4 (dana → Owner), promo, voucher, gift, USDC. Kas NFT v2
+> di bawah tidak di-deploy.
+
 ## 1. Perintah pemilik (berkas „Dana di distribusikan“, 3 Des 2026)
 - „AXTO.IO menerima buyback NFT & COINAXTO dengan potongan harga 50%, contoh member membeli NFT dengan membayar $100k, jika
   member ingin menjual kembali maka axto.io akan membelinya kembali dengan harga 50% dari harga yg pernah di bayarkan.
