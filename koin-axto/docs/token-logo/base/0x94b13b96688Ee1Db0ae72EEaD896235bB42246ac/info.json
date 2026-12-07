@@ -1,0 +1,14 @@
+{
+  "name": "AXTO Coin",
+  "type": "BASE",
+  "symbol": "AXTO",
+  "decimals": 18,
+  "website": "https://axto.io",
+  "description": "AXTO Coin is the community coin of the AXTO NFT museum on the Base network: used for gifts, community promotions, staking and new-artwork events.",
+  "explorer": "https://basescan.org/token/0x94b13b96688Ee1Db0ae72EEaD896235bB42246ac",
+  "status": "active",
+  "id": "0x94b13b96688Ee1Db0ae72EEaD896235bB42246ac",
+  "links": [
+    { "name": "x", "url": "https://x.com/axtodigital" }
+  ]
+}
