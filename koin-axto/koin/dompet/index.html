@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AXTO Coin — Beli &amp; Jual</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1117);--ink:light-dark(#111,#eee);--mut:light-dark(#555,#aaa);--ac:#0052ff;--ok:#0a7a3d;--line:light-dark(#ddd,#30363d);--kartu:light-dark(#f6f8fa,#161b22)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;padding:24px max(5vw,16px)}
+main{max-width:720px;margin:auto}
+h1{font-size:30px;line-height:1.1;margin:0 0 6px}
+h2{font-size:20px;margin:22px 0 8px}
+p{color:var(--mut);margin:0 0 14px}
+.kartu{background:var(--kartu);border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0}
+.baris{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+input{font:inherit;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:9em}
+button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:11px 16px;background:var(--ac);color:#fff;cursor:pointer;min-height:44px}
+button:disabled{opacity:.45;cursor:default}
+.lot{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;border-top:1px solid var(--line);padding:10px 0}
+.kecil{font-size:14px;color:var(--mut);overflow-wrap:anywhere}
+.ok{color:var(--ok)}
+a{color:var(--ac)}
+</style></head><body><main>
+<h1>AXTO Coin — Beli &amp; Jual dari Wallet</h1>
+<p>Langsung dengan smart contract di jaringan Base, tanpa perantara. Harga $10 per koin (oracle Chainlink). Sebelum DEX dibuka, jual kembali menerima 50% dari yang Anda bayar, dalam koin yang sama. Gas ditanggung yang bertransaksi.</p>
+<button id="sambung">Sambungkan wallet</button>
+<p id="info" class="kecil"></p>
+<div class="kartu"><h2>Beli</h2>
+  <p class="kecil" id="harga">Harga: —</p>
+  <div class="baris"><input id="jumlah" type="number" min="1" step="1" value="1" aria-label="Jumlah koin"><button id="beli" disabled>Beli dengan ETH</button></div>
+  <p class="kecil" id="statusBeli"></p>
+</div>
+<div class="kartu"><h2>Koin saya &amp; jual kembali</h2>
+  <p class="kecil" id="saldo">—</p>
+  <div id="daftar"></div>
+</div>
+<p class="kecil">Kontrak: <a id="tautan" href="#">—</a> · bukan produk investasi; tidak ada janji keuntungan.</p>
+</main>
+<script src="app.js"></script></body></html>
