@@ -1,0 +1,34 @@
+name: Mail drafts → axto.io admin desk
+
+# Prepared drafts (docs-axto/surat/*.json) are copied into the axto.io portal bucket, where the admin desk shows them.
+# Nothing is sent from here: the owner reviews each draft in the admin desk and presses Send.
+on:
+  push:
+    paths: ['docs-axto/surat/**', '.github/workflows/surat-draf.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: surat-draf
+  cancel-in-progress: false
+
+jobs:
+  unggah:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Upload the drafts
+        env:
+          A_ACC: ${{ secrets.CF_AXTO_BARU_ACCOUNT_ID }}
+          A_KEY: ${{ secrets.CF_AXTO_BARU_API_KEY_GLOBAL }}
+          A_EMAIL: ${{ secrets.CF_AXTO_BARU_EMAIL }}
+          B_ACC: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          B_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+          B_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+        run: node docs-axto/surat/unggah.mjs
