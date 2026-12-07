@@ -1,0 +1,53 @@
+name: Kas NFT AXTO — simulasi Base nyata & terbit (sekali)
+
+# Pemilik, 3 Des 2026 (berkas „Dana di distribusikan“): semua uang NFT → BuyBack 50 % / Owner 50 % lewat SATU kontrak Kas
+# NFT yang tidak bisa diubah (docs/ALIRAN-DANA.md). Setiap perubahan kontrak/simulasi diuji di Base nyata (eth_simulateV1:
+# Seaport 1.6, USDC, WETH, koleksi & wallet toko asli; tanpa gas, tanpa kunci). Deploy hanya lewat dispatch terbit=ya,
+# sekali, oleh wallet toko 0xc619, sesudah simulasi dengan alamat asli (berkas tersegel) lulus.
+on:
+  workflow_dispatch:
+    inputs:
+      terbit:
+        description: "ya = deploy Kas NFT v2 oleh 0xc619 (sekali; ±0,00003 ETH)"
+        default: "tidak"
+  push:
+    branches: [main, ccr-9ef9a045-gmv4m2]
+    paths: ['contracts/src/AxtoKasNFT.sol', 'market/kas-nft-simulasi.mjs', 'market/kas-nft-terbit.mjs', '.github/workflows/kas-nft.yml']
+  pull_request:
+    paths: ['contracts/src/AxtoKasNFT.sol', 'market/kas-nft-simulasi.mjs', 'market/kas-nft-terbit.mjs', '.github/workflows/kas-nft.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kas-nft-${{ github.event_name == 'pull_request' && github.ref || 'utama' }}
+  cancel-in-progress: false
+
+jobs:
+  kas:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Kompilasi kontrak
+        working-directory: contracts
+        run: (npm ci --no-audit --no-fund || npm install --no-audit --no-fund --no-save) && node scripts/compile.mjs
+      - name: Pasang mesin
+        working-directory: market
+        run: npm ci --omit=dev --no-audit --no-fund || npm install --omit=dev --no-audit --no-fund --no-save
+      - name: Simulasi Base nyata (alamat acak — tanpa rahasia)
+        if: github.event_name == 'pull_request'
+        run: node market/kas-nft-simulasi.mjs
+      - name: Alamat tersegel → simulasi alamat asli → terbit (hanya terbit=ya) → verifikasi
+        if: github.event_name != 'pull_request'
+        env:
+          CLOUDFLARE_API_KEY: ${{ secrets.CF_LAMA_API_KEY || secrets.CLOUDFLARE_API_KEY }}
+          CLOUDFLARE_EMAIL: ${{ secrets.CF_LAMA_EMAIL || secrets.CLOUDFLARE_EMAIL }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_LAMA_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+          ETHERSCAN_API_KEY: ${{ secrets.ETHERSCAN_API_KEY }}
+          KAS_TERBIT: ${{ inputs.terbit || 'tidak' }}
+          PENJUAL_PRIVATE_KEY: ${{ inputs.terbit == 'ya' && secrets.PENJUAL_PRIVATE_KEY || '' }}
+        run: node market/kas-nft-terbit.mjs

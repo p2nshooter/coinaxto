@@ -1,0 +1,34 @@
+name: Halaman Beli & Jual AXTO Coin dari wallet — IPFS
+
+# Pemilik 2 Des 2026: „Pembeli bisa swap di walletnya masing2 … walaupun tanpa liquiditas pairing, bisa di jual belikan di
+# wallet juga“. koin/dompet/ (tanpa pustaka luar; semua panggilan lewat dompet pengguna) dipasang di IPFS lewat Filebase —
+# tidak terkait axto.io atau Cloudflare.
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [claude/audit-repo-pending-tasks-em7a63, ccr-9ef9a045-gmv4m2]
+    paths: ['koin/dompet/**', '.github/workflows/koin-dompet-ipfs.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  pasang:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.FILEBASE_API_TOKEN }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.FILEBASE_API_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          set -eu
+          npx --yes ipfs-car@1.2.0 pack koin/dompet --output dompet.car 2> cid.txt
+          CID=$(grep -o 'baf[a-z0-9]\{50,\}' cid.txt | head -1)
+          aws s3api put-object --endpoint-url https://s3.filebase.com --region us-east-1 --bucket axto-mahakarya-ipfs --key "koin-dompet-$CID.car" --body dompet.car --metadata import=car >/dev/null
+          for i in $(seq 1 20); do c=$(curl -s -o /dev/null -w '%{http_code}' -m 60 "https://ipfs.filebase.io/ipfs/$CID/"); [ "$c" = 200 ] && break; sleep 15; done
+          echo "gateway: $c"
+          echo "## Beli & Jual AXTO Coin dari wallet: https://ipfs.filebase.io/ipfs/$CID/" | tee -a "$GITHUB_STEP_SUMMARY"
