@@ -1,0 +1,30 @@
+name: axto.io admin 2FA key → portal bucket
+
+# Owner, 8 Dec 2026: axto.io has its own admin 2FA. Copies the owner's axto.io 2FA key from the old account's private
+# bucket into the portal bucket the static site checks. Prints outcomes only.
+on:
+  push:
+    paths: ['docs-axto/admin/pindah-2fa.mjs', '.github/workflows/admin-2fa.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pindah:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Copy the key
+        env:
+          A_ACC: ${{ secrets.CF_AXTO_BARU_ACCOUNT_ID }}
+          A_KEY: ${{ secrets.CF_AXTO_BARU_API_KEY_GLOBAL }}
+          A_EMAIL: ${{ secrets.CF_AXTO_BARU_EMAIL }}
+          B_ACC: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          B_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+          B_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+        run: node docs-axto/admin/pindah-2fa.mjs
