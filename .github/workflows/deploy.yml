@@ -24,9 +24,23 @@ jobs:
         with:
           node-version: 22
       - run: npm ci && npm test
-      - run: npx wrangler r2 bucket create axto-vault-data 2>/dev/null || true
-      - run: npx wrangler deploy
+      # tanpa secret Cloudflare di repo ini, deploy dilewati dengan rapi (tidak gagal); isi ketiga secret lalu jalankan ulang
+      - name: Periksa secret Cloudflare
+        id: cf
+        run: |
+          if [ -n "$CLOUDFLARE_API_KEY" ] && [ -n "$CLOUDFLARE_EMAIL" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Secret Cloudflare repo ini belum diisi — uji lulus, deploy dilewati."
+            echo "## Uji lulus · deploy dilewati (secret Cloudflare belum diisi)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - if: steps.cf.outputs.ok == 'true'
+        run: npx wrangler r2 bucket create axto-vault-data 2>/dev/null || true
+      - if: steps.cf.outputs.ok == 'true'
+        run: npx wrangler deploy
       - name: Rahasia
+        if: steps.cf.outputs.ok == 'true'
         run: |
           derive() { printf '%s' "axto:$1" | openssl dgst -sha256 -hmac "$CLOUDFLARE_API_KEY" | awk '{print $NF}'; }
           printf '%s' "${VAULT_HMAC_KEY:-$(derive VAULT_HMAC_KEY)}" | npx wrangler secret put VAULT_HMAC_KEY >/dev/null
@@ -40,7 +54,7 @@ jobs:
             unset key
             printf '{"signer":"%s","at":"%s"}' "$addr" "$(date -u +%FT%TZ)" > /tmp/signer.json
             npx wrangler r2 object put axto-vault-data/signer.json --file /tmp/signer.json --content-type application/json --remote >/dev/null
-            echo "SIGNER_KEY baru dibuat; alamat signer: $addr"
+            echo "SIGNER_KEY baru dibuat; alamatnya tersimpan di bucket vault, tidak ditulis ke log"
           fi
           [ -n "$PAYPAL_CLIENT_ID" ] && printf '%s' "$PAYPAL_CLIENT_ID" | npx wrangler secret put PAYPAL_CLIENT_ID >/dev/null
           [ -n "$PAYPAL_CLIENT_SECRET" ] && printf '%s' "$PAYPAL_CLIENT_SECRET" | npx wrangler secret put PAYPAL_CLIENT_SECRET >/dev/null
@@ -53,6 +67,7 @@ jobs:
           PAYPAL_CLIENT_SECRET: ${{ secrets.PAYPAL_SANDBOX_CLIENT_SECRET }}
           PAYPAL_WEBHOOK_ID: ${{ secrets.PAYPAL_WEBHOOK_ID }}
       - name: Pastikan tidak ada URL publik
+        if: steps.cf.outputs.ok == 'true'
         run: |
           grep -qx 'workers_dev = false' wrangler.toml && ! grep -q '^routes' wrangler.toml || { echo "::error::vault tidak boleh punya URL publik"; exit 1; }
           echo "## axto-vault aktif, tanpa URL publik ✅" >> "$GITHUB_STEP_SUMMARY"
