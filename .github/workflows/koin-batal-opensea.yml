@@ -2,18 +2,13 @@ name: AXTO Coin — batalkan listing OpenSea (transaksi hanya lewat wallet & axt
 
 # Pemilik, 8 Des 2026: „Batalkan penjualan lewat Coin axto di opensea, cukup transaksi nya lewat wallet dan axto.dev, ambil gas
 # fee pembatalanya dari saldo ETH yg masih ada“. Membatalkan HANYA listing voucher AXTO Coin milik wallet penjual lewat
-# Seaport.cancel (bukan incrementCounter, agar listing lain wallet itu tetap utuh). Aman diulang. Tidak ada jadwal.
+# Seaport.cancel (bukan incrementCounter, agar listing lain wallet itu tetap utuh). Aman diulang. Hanya dijalankan manual.
 on:
   workflow_dispatch:
     inputs:
       uji:
         description: "1 = simulasi saja (tanpa transaksi)"
         default: "0"
-  push:
-    branches: [claude/kitab-hadits-ipfs-nspdjz, ccr-9ef9a045-gmv4m2]
-    paths:
-      - .github/workflows/koin-batal-opensea.yml
-      - koin-axto/market/koin-batal-opensea.mjs
 
 permissions:
   contents: read
