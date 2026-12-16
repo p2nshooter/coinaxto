@@ -7,7 +7,7 @@ import { ethers } from 'ethers';
 const art = (n) => JSON.parse(readFileSync(new URL(`../out/${n}.json`, import.meta.url), 'utf8'));
 const E = (n) => ethers.parseEther(String(n));
 const U = (n) => ethers.parseUnits(String(n), 6);
-const BANK = '0x6918A3C9a58E71B3bca993e8cDD2630D2DDB6469'; // bank koin AXTO (komisi marketplace)
+const BANK = '0x00000000000000000000000000000000000Ba4C0'; // alamat uji (bukan wallet nyata)
 
 let provider, owner, treasury, signerW, alice, bob, carol, chainId;
 let usdc, feed, token, sale, house, col, colEx, vest, lock, premintRcpt;
