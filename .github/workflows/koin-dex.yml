@@ -1,0 +1,63 @@
+name: AXTO Coin — masuk DEX (Uniswap Base)
+
+# Pemilik, 16–17 Des 2026: „tolong anda yg masukan ke dex karena sy ga ngerti, sudah sy masukan saldo $10 usdc di address
+# liquide“ · „Sy mau malem ini listing ke dex, supply boleh di tambah, tp sy cuma punya saldo $10 usdc untuk masuk dex hari ini“
+# · „Untuk supply dan aturan yang terserah, yg penting harga cepet naik, dan sisain 50% di wallet treasury owner“.
+# Menerbitkan kontrak AXTO baru (50 % Treasury, 50 % likuiditas; tambah suplai diumumkan 7 hari, separuh selalu ke Treasury,
+# batas 200 jt) lalu membuat kolam Uniswap v3 USDC/AXTO 1 % berisi 10 jt AXTO + 10 USDC. Hanya dijalankan manual.
+# uji = 1 (bawaan): seluruh langkah dijalankan di salinan rantai Base di mesin CI — tidak ada transaksi di rantai asli.
+on:
+  workflow_dispatch:
+    inputs:
+      uji:
+        description: "1 = simulasi di salinan rantai Base (tanpa transaksi nyata), 0 = jalankan sungguhan"
+        type: choice
+        options: ["1", "0"]
+        default: "1"
+      token:
+        description: "alamat kontrak AXTO baru bila sudah terbit (kosongkan bila belum)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: koin-dex
+  cancel-in-progress: false
+
+jobs:
+  dex:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: foundry-rs/foundry-toolchain@v1
+      - run: npm ci --no-audit --no-fund
+      - name: susun & uji kontrak AXTO
+        working-directory: koin-axto/contracts
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          node --test test/axto-coin.test.mjs
+      - name: salinan rantai Base (hanya mode uji)
+        if: inputs.uji == '1'
+        run: |
+          nohup anvil --fork-url https://mainnet.base.org --port 8545 --no-priority-fee --silent > /dev/null 2>&1 &
+          for i in $(seq 1 60); do
+            curl -sf -X POST -H 'content-type: application/json' --data '{"jsonrpc":"2.0","id":1,"method":"eth_chainId","params":[]}' http://127.0.0.1:8545 > /dev/null && exit 0
+            sleep 1
+          done
+          echo "salinan rantai tidak menyala"; exit 1
+      - name: luncurkan
+        env:
+          # penerbit = wallet gas toko (kunci yang sama dengan pemindahan voucher); pembuat kolam = wallet Liquidity bila secret-nya ada
+          PENERBIT_PRIVATE_KEY: ${{ secrets.PENJUAL_PRIVATE_KEY || secrets.GAS_WALLET_TOKO_PRIVATE_KEY }}
+          LIQUIDITY_PRIVATE_KEY: ${{ secrets.LIQUIDITY_PRIVATE_KEY }}
+          KOIN_UJI: ${{ inputs.uji }}
+          KOIN_TOKEN: ${{ inputs.token }}
+          BASE_RPC: ${{ inputs.uji == '1' && 'http://127.0.0.1:8545' || 'https://mainnet.base.org' }}
+        run: node koin-axto/market/koin-dex.mjs
