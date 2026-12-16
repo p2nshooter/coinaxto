@@ -24,6 +24,7 @@ export const ABI = [
   `function getOrderHash(${KOMPONEN} order) view returns (bytes32)`,
   'function getOrderStatus(bytes32 orderHash) view returns (bool isValidated, bool isCancelled, uint256 totalFilled, uint256 totalSize)',
 ];
+const ABI_VOUCHER = ['function penjual() view returns (address)'];
 
 /** satu listing OpenSea (API v2) → OrderComponents Seaport, atau null bila bukan listing voucher milik `penjual` */
 export function komponen(listing, penjual) {
@@ -59,10 +60,14 @@ async function utama() {
   const selesai = () => { if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## Pembatalan listing AXTO Coin di OpenSea\n\n${ringkas.join('\n')}\n`); };
   const mentah = String(process.env.PENJUAL_PRIVATE_KEY ?? '').trim().replace(/^0x/i, '');
   if (!/^[0-9a-fA-F]{64}$/.test(mentah)) { tulis('- kunci wallet penjual belum tersedia di secret repo ini — tidak ada yang dikirim'); selesai(); return; }
-  if (!process.env.OPENSEA_API_KEY) { tulis('- kunci API OpenSea belum tersedia di secret repo ini — daftar listing tidak bisa dibaca, tidak ada yang dikirim'); selesai(); return; }
   const prov = new ethers.JsonRpcProvider(process.env.BASE_RPC || 'https://mainnet.base.org', 8453, { staticNetwork: true });
   const dompet = new ethers.Wallet(`0x${mentah}`, prov);
   const seaport = new ethers.Contract(SEAPORT, ABI, dompet);
+  // Pembatalan Seaport hanya sah dari pembuat listing = penjual yang dikunci kontrak voucher sejak deploy.
+  const penjual = await new ethers.Contract(VOUCHER, ABI_VOUCHER, prov).penjual();
+  if (penjual.toLowerCase() !== dompet.address.toLowerCase()) { tulis('- kunci dari secret BUKAN kunci wallet penjual voucher — pembatalan hanya sah dari wallet penjual; tidak ada yang dikirim'); selesai(); return; }
+  tulis('- kunci dari secret cocok dengan wallet penjual voucher');
+  if (!process.env.OPENSEA_API_KEY) { tulis('- kunci API OpenSea belum tersedia di secret repo ini — daftar listing tidak bisa dibaca, tidak ada yang dikirim'); selesai(); return; }
 
   const listing = await semuaListing(process.env.OPENSEA_API_KEY);
   const calon = listing.map((l) => komponen(l, dompet.address)).filter(Boolean);
@@ -89,7 +94,8 @@ async function utama() {
 
   const tx = await seaport.cancel(orders, { gasLimit: gas * 12n / 10n });
   const rc = await tx.wait();
-  tulis(`- transaksi pembatalan: ${rc.hash} (status ${rc.status === 1 ? 'berhasil' : 'GAGAL'}, gas ${ethers.formatEther(rc.gasUsed * (rc.gasPrice ?? maks))} ETH)`);
+  // hash transaksi tidak ditulis: log workflow bisa terbaca publik dan hash menunjuk ke alamat wallet
+  tulis(`- transaksi pembatalan: ${rc.status === 1 ? 'berhasil' : 'GAGAL'} · gas terpakai ${ethers.formatEther(rc.gasUsed * (rc.gasPrice ?? maks))} ETH`);
   let ok = 0;
   for (const [hash] of batal) if ((await seaport.getOrderStatus(hash)).isCancelled) ok += 1;
   tulis(`- terverifikasi di Seaport: ${ok}/${batal.length} listing berstatus dibatalkan`);
