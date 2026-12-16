@@ -1,0 +1,19 @@
+{
+  "name": "axto-wallet",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AXTO Wallet — wallet non-kustodian khusus AXTO Coin (Base). Kunci hanya di HP pengguna.",
+  "type": "module",
+  "scripts": {
+    "bangun": "node scripts/bangun.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "ethers": "6.13.4",
+    "jsqr": "1.4.0",
+    "qrcode-generator": "2.0.4"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

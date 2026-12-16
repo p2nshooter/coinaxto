@@ -23,3 +23,19 @@ Pada hari yang sama repo ini sempat dibuka publik oleh pemilik. Skrip penerbitan
 (`market/koin-terbit.mjs`, `worker/src/koin-opensea.js`, `.github/workflows/koin-terbit.yml` di folder ini) dihapus karena
 penjualan voucher dibatalkan dan berkas itu memuat alamat wallet; alamat bank di uji kontrak diganti alamat uji.
 Alamat wallet hanya disimpan di arsip privat.
+
+## 17 Des 2026 — AXTO Wallet (Android)
+
+Pemilik, 16 Des 2026: „tolong bikin wallet nya … bikin app nya make apk/sdk, bisa di download di website resmi ny
+axto.dev … hanya muncul Coin axto dan pairing nya, bertahap di rancang biar bisa menggunakan jaringan lainya“.
+
+`wallet/` — dompet khusus AXTO, non-kustodian: frasa/kunci dibuat dan dienkripsi di ponsel (PBKDF2 600 rb + AES-256-GCM),
+tidak pernah dikirim ke mana pun. Kirim, terima (QR), tukar lewat Uniswap v3 (AXTO ⇄ USDC ⇄ ETH), riwayat dari rantai.
+Jaringan Base dulu; jaringan lain sudah disiapkan di `src/jaringan.js` dan diaktifkan bertahap.
+
+- `src/` aplikasi web (JS murni + ethers), dibundel `scripts/bangun.mjs` ke `www/`; `android/` pembungkus WebView Java
+  tanpa dependensi (aset lokal, hanya host RPC yang diizinkan, FLAG_SECURE, tanpa cadangan awan).
+- Uji: `npm test` (brankas, format, rute tukar); `ANVIL=… node test/fork-base.mjs` (tukar & kirim nyata di fork Base).
+- CI `.github/workflows/koin-wallet.yml`: uji → bangun APK → `scripts/terbit-apk.sh` menandatangani dengan kunci tetap
+  (PKCS#12 terenkripsi di bucket privat, sandi diturunkan dari secret; dibuat sekali, tidak pernah diganti otomatis)
+  lalu menerbitkan ke `https://unduh.axto.dev/axto-wallet.apk` + `versi.json` (SHA-256 dan sidik jari sertifikat).

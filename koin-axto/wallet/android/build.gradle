@@ -1,0 +1,4 @@
+// AXTO Wallet — pembungkus Android (WebView) untuk aplikasi web di ../www. Tanpa pustaka tambahan.
+plugins {
+    id 'com.android.application' version '8.7.3' apply false
+}

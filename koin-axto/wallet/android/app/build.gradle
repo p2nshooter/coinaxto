@@ -1,0 +1,45 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Versi diambil dari package.json aplikasi web, supaya APK dan halaman unduhan selalu sama.
+def paket = new groovy.json.JsonSlurper().parse(file('../../package.json'))
+def bagian = paket.version.tokenize('.').collect { it as int }
+
+android {
+    namespace 'dev.axto.wallet'
+    compileSdk 35
+    buildToolsVersion '35.0.0'
+
+    defaultConfig {
+        applicationId 'dev.axto.wallet'
+        minSdk 24
+        targetSdk 35
+        versionCode bagian[0] * 10000 + bagian[1] * 100 + bagian[2]
+        versionName paket.version
+    }
+
+    buildTypes {
+        release {
+            // Tidak diperkecil (kode Java kecil). Tanda tangan rilis dilakukan di CI dengan apksigner;
+            // kuncinya tidak pernah ada di repositori.
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+
+    // Tanpa blok metadata dependensi (tidak ada dependensi) — APK lebih bersih & dapat diperiksa ulang.
+    dependenciesInfo {
+        includeInApk false
+        includeInBundle false
+    }
+}
