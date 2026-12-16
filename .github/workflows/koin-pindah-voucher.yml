@@ -1,0 +1,35 @@
+name: AXTO Coin — hentikan penjualan voucher (pindah ke Treasury)
+
+# Pemilik, 16 Des 2026: „Tlg batalkan contract 50jt axto coin yg ada di opensea, sy sudah mau mulai masuk dex.. Ambil gas fee
+# pembatalanya dari address gas“ · „Skrg batalkan dulu listing Coin axto di opensea, lalu bagi ke kedua Address Treasury dan
+# liquide“. Seluruh voucher dipindah dari wallet penjual ke Treasury (owner kontrak token AXTO, dibaca di rantai): listing
+# OpenSea dan penjualan langsung di kontrak berhenti bersamaan. Hanya dijalankan manual; uji = 1 (bawaan) hanya simulasi.
+on:
+  workflow_dispatch:
+    inputs:
+      uji:
+        description: "1 = simulasi saja (tanpa transaksi), 0 = kirim"
+        default: "1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: koin-pindah-voucher
+  cancel-in-progress: false
+
+jobs:
+  pindah:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      # kunci wallet penjual voucher: secret PENJUAL_PRIVATE_KEY, atau GAS_WALLET_TOKO_PRIVATE_KEY (pemilik, 16 Des 2026)
+      PENJUAL_PRIVATE_KEY: ${{ secrets.PENJUAL_PRIVATE_KEY || secrets.GAS_WALLET_TOKO_PRIVATE_KEY }}
+      KOIN_UJI: ${{ inputs.uji || '1' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund
+      - run: node koin-axto/market/koin-pindah-voucher.mjs

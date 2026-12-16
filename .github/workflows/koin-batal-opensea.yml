@@ -22,7 +22,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
-      PENJUAL_PRIVATE_KEY: ${{ secrets.PENJUAL_PRIVATE_KEY }}
+      # kunci wallet penjual voucher: secret PENJUAL_PRIVATE_KEY, atau GAS_WALLET_TOKO_PRIVATE_KEY (pemilik, 16 Des 2026)
+      PENJUAL_PRIVATE_KEY: ${{ secrets.PENJUAL_PRIVATE_KEY || secrets.GAS_WALLET_TOKO_PRIVATE_KEY }}
       OPENSEA_API_KEY: ${{ secrets.OPENSEA_API_KEY }}
       KOIN_UJI: ${{ inputs.uji || '0' }}
     steps:
