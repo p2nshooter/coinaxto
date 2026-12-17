@@ -9,10 +9,12 @@ on:
     branches: [ccr-9ef9a045-gmv4m2]
     paths:
       - 'koin-axto/wallet/**'
+      - '!koin-axto/wallet/katalog/**' # isi katalog terbit lewat koin-katalog.yml, tanpa APK baru
       - '.github/workflows/koin-wallet.yml'
   pull_request:
     paths:
       - 'koin-axto/wallet/**'
+      - '!koin-axto/wallet/katalog/**' # isi katalog terbit lewat koin-katalog.yml, tanpa APK baru
       - '.github/workflows/koin-wallet.yml'
   workflow_dispatch:
 
