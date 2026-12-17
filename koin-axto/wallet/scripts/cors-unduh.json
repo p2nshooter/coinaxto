@@ -1,0 +1,12 @@
+{
+  "rules": [
+    {
+      "allowed": {
+        "origins": ["https://axto.dev", "https://www.axto.dev", "https://appassets.androidplatform.net"],
+        "methods": ["GET", "HEAD"]
+      },
+      "exposeHeaders": ["Content-Length", "ETag"],
+      "maxAgeSeconds": 86400
+    }
+  ]
+}

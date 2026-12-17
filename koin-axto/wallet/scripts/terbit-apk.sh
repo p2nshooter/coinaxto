@@ -155,8 +155,10 @@ if ! jq -e --arg d "$DOMAIN_UNDUH" '[.result.domains[]? | select(.domain == $d)]
   echo "Domain $DOMAIN_UNDUH dipasang ke bucket $BUCKET_UNDUH."
 fi
 
+# CORS: halaman axto.dev/wallet dan aplikasi itu sendiri (asal WebView appassets) boleh membaca versi.json & katalog.json.
+# Aturan yang sama dipakai penerbit katalog (scripts/cors-unduh.json) supaya keduanya tidak saling menimpa.
 kode=$(cf PUT "$AKUN/r2/buckets/$BUCKET_UNDUH/cors" "$KERJA/jawab" -H 'Content-Type: application/json' \
-  --data '{"rules":[{"allowed":{"origins":["https://axto.dev","https://www.axto.dev"],"methods":["GET","HEAD"]},"exposeHeaders":["Content-Length","ETag"],"maxAgeSeconds":86400}]}')
+  --data-binary @"$DIR_SKRIP/cors-unduh.json")
 [ "$kode" = 200 ] || galat "CORS bucket unduhan gagal diatur (HTTP $kode)."
 
 unggah() { # berkas objek content-type cache-control [content-disposition]

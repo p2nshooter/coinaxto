@@ -11,7 +11,7 @@ export const ERC20 = new Interface([
   'function approve(address spender, uint256 amount) returns (bool)',
   'event Transfer(address indexed from, address indexed to, uint256 value)',
 ]);
-const MC3 = new Interface([
+export const MC3 = new Interface([
   'function aggregate3((address target, bool allowFailure, bytes callData)[] calls) payable returns ((bool success, bytes returnData)[] returnData)',
   'function getEthBalance(address) view returns (uint256)',
   'function getBlockNumber() view returns (uint256)',

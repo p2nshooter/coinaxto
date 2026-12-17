@@ -12,6 +12,10 @@ import { qrSvg } from './qr.js';
 import { bacaIsiQr, mulaiPindai } from './pindai.js';
 import * as jb from './jembatan.js';
 import { bacaJumlah, fmtHarga, fmtJumlah, fmtUsd, pendek, potongDesimal, waktuLalu } from './format.js';
+import { adaPembaruan, periksa as periksaPembaruan, tersimpan as pembaruanTersimpan } from './pembaruan.js';
+import { acakPasar, isiTemplat, katalogTersimpan, muatKatalog, periksaKatalog, situsCabang } from './katalog.js';
+import { pindaiNft, tokenTersimpan } from './nft.js';
+import KATALOG_BAWAAN from '../katalog/katalog.json';
 
 const jar = JARINGAN[JARINGAN_AWAL];
 const rantai = new Rantai(jar);
@@ -70,6 +74,8 @@ const I = {
   centang: svg('<path d="M5 12.5 10 17 19 7"/>', 2.6),
   silang: svg('<path d="M6 6l12 12M18 6 6 18"/>', 2.4),
   kanan: svg('<path d="m9 6 6 6-6 6"/>', 2.4),
+  unduh: svg('<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', 2.4),
+  acak: svg('<path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>'),
 };
 
 // ---------------------------------------------------------------- keadaan
@@ -89,6 +95,12 @@ const S = {
   tukar: { dari: 'USDC', ke: 'AXTO', jumlah: '', kutipan: null, memuat: false, galat: null, paham: false },
   kirim: { simbol: 'AXTO', ke: '', jumlah: '', biaya: null, galat: null },
   hentikanPindai: null,
+  // katalog (situs cabang, koleksi NFT, Pasar) — salinan di HP dulu, diperbarui dari unduh.axto.dev paling sering sekali sejam
+  katalog: katalogTersimpan()?.katalog ?? periksaKatalog(KATALOG_BAWAAN),
+  memuatKatalog: false,
+  pasar: null,
+  pembaruan: { info: pembaruanTersimpan()?.info ?? null, memuat: false, galat: null, diperiksa: false },
+  nft: { untuk: null, item: [], memuat: false, selesai: false, galat: null, waktu: 0, lanjut: null },
 };
 const UTAMA = new Set(['beranda', 'riwayat', 'jelajah', 'pengaturan']);
 
@@ -581,6 +593,7 @@ LAYAR.beranda = () => {
   </div>
   ${!d.dicadangkan ? h`<button class="spanduk" data-aksi="cadangkan" data-id="${d.id}">${I.peringatan}<span>Frasa pemulihan belum dicadangkan. Ketuk untuk mencadangkan sekarang.</span></button>` : ''}
   ${S.galatRingkasan ? h`<button class="spanduk merah" data-aksi="muat-ulang">${I.muat}<span>${S.galatRingkasan} Ketuk untuk mencoba lagi.</span></button>` : ''}
+  ${adaPembaruan(S.pembaruan.info, VERSI) ? h`<button class="spanduk" data-aksi="perbarui">${I.unduh}<span>AXTO Wallet ${S.pembaruan.info.versi} tersedia. Ketuk untuk memperbarui — wallet dan datamu tetap ada.</span></button>` : ''}
   <div class="total">
     <div class="judul">Total saldo</div>
     <div class="angka">${memuat ? '…' : fmtUsd(total)}</div>
@@ -603,7 +616,7 @@ LAYAR.beranda = () => {
           const a = saldoAngka(s);
           return h`<button class="token" data-aksi="token" data-simbol="${s}">${ikonToken(s)}<div class="tumbuh"><div class="nama">${s}</div><div class="redup kecil">${fmtHarga(harga(s))}</div></div><div class="kanan"><div class="jml">${a == null ? '—' : fmtJumlah(a)}</div><div class="redup kecil">${fmtUsd(nilaiUsd(s))}</div></div></button>`;
         })}</div>`
-      : h`<div class="kartu kosong">Belum ada NFT AXTO di wallet ini.<br><span class="kecil">NFT dari situs cabang AXTO yang dibeli dengan AXTO akan tampil di sini.</span></div>`
+      : kontenNft()
   }
   <h2 class="bagian">Aktivitas terbaru ${akt.length ? h`<button data-aksi="nav" data-ke="riwayat">Lihat semua</button>` : ''}</h2>
   ${akt.length ? h`<div class="kartu daftar">${akt.map(barisAktivitas)}</div>` : h`<div class="kartu kosong">${S.riwayat.memuat ? 'Memuat aktivitas…' : 'Belum ada aktivitas.'}</div>`}
@@ -613,7 +626,120 @@ LAYAR.beranda = () => {
 SETELAH.beranda = () => {
   ringkasanBilaPerlu();
   riwayatBilaPerlu(120_000);
+  pembaruanBilaPerlu();
+  if (S.tab === 'nft') {
+    katalogBilaPerlu();
+    nftBilaPerlu();
+  }
 };
+
+// ---------------------------------------------------------------- NFT (tab Beranda)
+const koleksiDaftar = () => S.katalog?.koleksi || [];
+const namaSitus = (id) => S.katalog?.situs.find((s) => s.id === id)?.nama || id;
+/** Ubin pengganti gambar: warna tetap per nama (tanpa gaya inline — CSP). */
+const warnaUbin = (teks) => {
+  let x = 0;
+  for (const c of String(teks)) x = (x * 31 + c.charCodeAt(0)) >>> 0;
+  return `warna-${x % 10}`;
+};
+/** Bingkai persegi (bekerja juga di WebView lama); gambar yang gagal dimuat dibuang dan bingkai berwarna tetap tampil. */
+function gambarNft(src, cadangan, label) {
+  return h`<div class="gambar-nft ${warnaUbin(cadangan)}"><span>${cadangan}</span>${
+    src ? h`<img src="${src}" alt="${label}" loading="lazy" decoding="async">` : ''
+  }</div>`;
+}
+function kontenNft() {
+  const kol = koleksiDaftar();
+  const d = dompetAktif();
+  const item = S.nft.untuk === d.alamat ? S.nft.item : [];
+  if (!kol.length || !item.length) {
+    return h`<div class="kartu kosong">${
+      S.nft.memuat ? 'Mencari NFT di jaringan…' : 'Belum ada NFT di wallet ini.'
+    }<br><span class="kecil">NFT situs cabang AXTO yang kamu beli langsung tampil di sini.</span>${
+      S.nft.galat ? h`<br><span class="kecil merah">${S.nft.galat}</span>` : ''
+    }<div class="jarak"></div><button class="tombol garis" data-aksi="nav" data-ke="jelajah">Lihat Pasar NFT</button></div>`;
+  }
+  return h`<div class="kisi-nft">${item.map(({ k, id }) => {
+    const label = `${k.nama} #${id}`;
+    return h`<button class="nft-kartu" data-aksi="nft-item" data-koleksi="${k.id}" data-id="${id}">${gambarNft(isiTemplat(k.gambar, id), `#${id}`, label)}<div class="nft-ket"><div class="tebal potong">${k.nama}</div><div class="redup kecil potong">#${id} · ${namaSitus(k.situs)}</div></div></button>`;
+  })}</div>${
+    S.nft.memuat || !S.nft.selesai ? h`<p class="redup mini tengah">${S.nft.memuat ? 'Membaca riwayat NFT di jaringan…' : 'Sebagian riwayat lama belum dibaca.'}</p>` : ''
+  }`;
+}
+function nftBilaPerlu() {
+  const d = dompetAktif();
+  if (!d || S.nft.memuat || !koleksiDaftar().length) return;
+  const basi = S.nft.untuk !== d.alamat || Date.now() - S.nft.waktu > 60_000;
+  if (basi) muatNft();
+}
+async function muatNft() {
+  const d = dompetAktif();
+  const kol = koleksiDaftar();
+  if (!d || S.nft.memuat || !kol.length || !brankas.terbuka) return;
+  clearTimeout(S.nft.lanjut);
+  const ganti = S.nft.untuk !== d.alamat;
+  // tampilkan dulu yang sudah tercatat di HP — langsung, tanpa menunggu jaringan
+  const awal = kol.flatMap((k) => tokenTersimpan(d.alamat, k.kontrak).map((id) => ({ k, id })));
+  S.nft = { ...S.nft, untuk: d.alamat, item: ganti || !S.nft.item.length ? awal : S.nft.item, memuat: true, galat: null };
+  if (S.layar === 'beranda' && S.tab === 'nft') gambar();
+  let selesai = true;
+  try {
+    const blokKini = S.ringkasan?.alamat === d.alamat && S.ringkasan.blok ? S.ringkasan.blok : await rantai.coba((p) => p.getBlockNumber());
+    const item = [];
+    for (const k of kol) {
+      const r = await pindaiNft(rantai, d.alamat, k, { blokKini });
+      item.push(...r.token.map((id) => ({ k, id })));
+      selesai = selesai && r.selesai;
+    }
+    if (dompetAktif()?.alamat === d.alamat) S.nft = { ...S.nft, item, selesai, waktu: Date.now() };
+  } catch (e) {
+    S.nft.galat = pesanGalat(e);
+    S.nft.waktu = Date.now();
+    selesai = true; // coba lagi pada kunjungan berikutnya, bukan berulang-ulang
+  } finally {
+    S.nft.memuat = false;
+    if (S.layar === 'beranda' && S.tab === 'nft') gambar();
+  }
+  // riwayat lama dibaca bertahap selama tab NFT terbuka — jeda supaya node publik tidak dibebani
+  if (!selesai) S.nft.lanjut = setTimeout(() => S.layar === 'beranda' && S.tab === 'nft' && !document.hidden && muatNft(), 1500);
+}
+
+// ---------------------------------------------------------------- katalog & pembaruan
+function katalogBilaPerlu({ paksa = false } = {}) {
+  if (S.memuatKatalog) return;
+  S.memuatKatalog = true;
+  muatKatalog({ paksa, bawaan: KATALOG_BAWAAN })
+    .then(({ katalog }) => {
+      // salinan dari HP dibaca ulang tiap kali (objek baru) — bandingkan isinya, bukan objeknya, supaya layar tidak digambar ulang tanpa henti
+      if (JSON.stringify(katalog) === JSON.stringify(S.katalog)) return;
+      const ubahKoleksi = JSON.stringify(katalog.koleksi) !== JSON.stringify(S.katalog?.koleksi);
+      S.katalog = katalog;
+      S.pasar = null;
+      if (ubahKoleksi) S.nft = { ...S.nft, waktu: 0 };
+      if (S.layar === 'jelajah' || (S.layar === 'beranda' && S.tab === 'nft')) gambar();
+    })
+    .catch(() => {})
+    .finally(() => {
+      S.memuatKatalog = false;
+    });
+}
+function pembaruanBilaPerlu({ paksa = false } = {}) {
+  if (S.pembaruan.memuat || (S.pembaruan.diperiksa && !paksa)) return;
+  S.pembaruan.memuat = true;
+  if (paksa && S.layar === 'pengaturan') gambar();
+  return periksaPembaruan({ paksa })
+    .then((info) => {
+      S.pembaruan = { ...S.pembaruan, info, galat: null };
+    })
+    .catch((e) => {
+      S.pembaruan.galat = pesanGalat(e);
+    })
+    .finally(() => {
+      S.pembaruan.memuat = false;
+      S.pembaruan.diperiksa = true;
+      if (['beranda', 'pengaturan'].includes(S.layar)) gambar();
+    });
+}
 function riwayatBilaPerlu(umur) {
   if (S.riwayat.memuat) return;
   if (S.riwayat.untuk !== dompetAktif()?.alamat || Date.now() - S.riwayat.waktu > umur) muatRiwayat();
@@ -847,9 +973,35 @@ LAYAR.riwayat = () => {
 };
 SETELAH.riwayat = () => riwayatBilaPerlu(30_000);
 
-LAYAR.jelajah = () => h`
+/** Harga NFT (USD) dalam AXTO menurut harga kolam sekarang — hanya perkiraan; harga tetap dalam USD. */
+function usdKeAxto(usd) {
+  const p = harga('AXTO');
+  return p && p > 0 ? usd / p : null;
+}
+function ubinPasar({ situs, item }) {
+  if (!item) {
+    return h`<button class="nft-kartu" data-aksi="pasar-situs" data-situs="${situs.id}">${gambarNft(null, situs.nama, situs.nama)}<div class="nft-ket"><div class="tebal potong">${situs.nama}</div><div class="redup kecil">${situs.buka ? 'Buka situs' : 'Segera dibuka'}</div></div></button>`;
+  }
+  const axto = usdKeAxto(item.usd);
+  return h`<button class="nft-kartu" data-aksi="pasar-item" data-id="${item.id}">${gambarNft(item.gambar, situs.nama, item.judul)}<div class="nft-ket"><div class="tebal potong">${item.judul}</div><div class="redup kecil potong">${situs.nama}</div><div class="emas kecil tebal">${fmtUsd(item.usd)}${axto ? h` <span class="redup">≈ ${fmtJumlah(axto)} AXTO</span>` : ''}</div></div></button>`;
+}
+
+LAYAR.jelajah = () => {
+  if (!S.pasar) S.pasar = acakPasar(S.katalog);
+  const cabang = situsCabang(S.katalog);
+  const adaIsi = S.pasar.some((x) => x.item);
+  return h`
 <div class="layar ada-nav">
-  <div class="kepala"><div></div><h1>Jelajah</h1><div></div></div>
+  <div class="kepala"><div></div><h1>Jelajah</h1><button class="bulat" data-aksi="acak-pasar" aria-label="Acak lagi">${I.acak}</button></div>
+  <h2 class="bagian">Pasar NFT ${adaIsi ? h`<button data-aksi="acak-pasar">Acak lagi</button>` : ''}</h2>
+  <p class="redup kecil">Satu NFT acak dari setiap situs cabang AXTO. Harga dalam USD; pembelian dilakukan di situs cabangnya, dan NFT yang dibeli ke alamat wallet ini tampil di tab NFT.</p>
+  ${S.pasar.length ? h`<div class="kisi-nft">${S.pasar.map(ubinPasar)}</div>` : h`<div class="kartu kosong">Situs cabang belum tersedia.</div>`}
+  ${!adaIsi && S.pasar.length ? h`<p class="redup mini">Situs cabang sedang disiapkan. Begitu dibuka, NFT-nya muncul di sini dengan sendirinya — tanpa memperbarui aplikasi.</p>` : ''}
+  <h2 class="bagian">Situs cabang NFT</h2>
+  <div class="kartu daftar">
+    ${cabang.map((s) => h`<button class="akt" data-aksi="pasar-situs" data-situs="${s.id}"><div class="bulat">${I.luar}</div><div class="tumbuh"><div class="judul">${s.nama}</div><div class="redup kecil potong">${s.buka ? s.ket : 'Segera dibuka'}</div></div>${I.kanan}</button>`)}
+  </div>
+  <h2 class="bagian">AXTO resmi</h2>
   <div class="kartu daftar">
     ${[
       ['Situs resmi AXTO', 'axto.dev', SITUS],
@@ -868,9 +1020,12 @@ LAYAR.jelajah = () => h`
   <p class="redup mini">Selalu cocokkan alamat kontrak dengan axto.dev. Token lain bernama “AXTO” di alamat berbeda bukan AXTO Coin.</p>
   ${navBawah('jelajah')}
 </div>`;
+};
+SETELAH.jelajah = () => katalogBilaPerlu();
 
 LAYAR.pengaturan = () => {
   const d = brankas.data();
+  const baruAda = adaPembaruan(S.pembaruan.info, VERSI);
   return h`
 <div class="layar ada-nav">
   <div class="kepala"><div></div><h1>Pengaturan</h1><div></div></div>
@@ -891,7 +1046,12 @@ LAYAR.pengaturan = () => {
   </div>
   <h2 class="bagian">Tentang</h2>
   <div class="kartu daftar">
-    <button class="akt" data-aksi="buka" data-url="${SITUS}/wallet"><div class="tumbuh"><div class="judul">AXTO Wallet ${VERSI}</div><div class="redup kecil">Periksa versi terbaru & sidik jari di axto.dev/wallet</div></div>${I.luar}</button>
+    ${baruAda
+      ? h`<button class="akt" data-aksi="perbarui"><div class="bulat emas">${I.unduh}</div><div class="tumbuh"><div class="judul">AXTO Wallet ${VERSI}</div><div class="emas kecil">Versi ${S.pembaruan.info.versi} tersedia — ketuk untuk memperbarui</div></div>${I.kanan}</button>`
+      : h`<button class="akt" data-aksi="periksa-pembaruan"><div class="bulat">${I.muat}</div><div class="tumbuh"><div class="judul">AXTO Wallet ${VERSI}</div><div class="redup kecil">${
+          S.pembaruan.memuat ? 'Memeriksa pembaruan…' : S.pembaruan.galat && !S.pembaruan.info ? 'Tidak bisa memeriksa pembaruan. Ketuk untuk mencoba lagi.' : S.pembaruan.diperiksa ? 'Versi terbaru. Ketuk untuk memeriksa lagi.' : 'Ketuk untuk memeriksa pembaruan'
+        }</div></div></button>`}
+    <button class="akt" data-aksi="buka" data-url="${SITUS}/wallet"><div class="tumbuh"><div class="judul">Halaman unduhan resmi</div><div class="redup kecil">axto.dev/wallet — versi terbaru & sidik jari tanda tangan</div></div>${I.luar}</button>
     <button class="akt" data-aksi="ke" data-ke="syarat"><div class="tumbuh judul">Syarat Layanan</div>${I.kanan}</button>
     <button class="akt" data-aksi="ke" data-ke="privasi"><div class="tumbuh judul">Kebijakan Privasi</div>${I.kanan}</button>
   </div>
@@ -900,6 +1060,7 @@ LAYAR.pengaturan = () => {
   ${navBawah('pengaturan')}
 </div>`;
 };
+SETELAH.pengaturan = () => pembaruanBilaPerlu();
 
 LAYAR.dompet = ({ id }) => {
   const w = brankas.data().dompet.find((x) => x.id === id);
@@ -1092,7 +1253,9 @@ LAYAR.privasi = () => h`
     <ul>
       <li>AXTO Wallet tidak punya akun, tidak meminta email atau nomor HP, dan tidak memakai pelacak atau iklan.</li>
       <li>Frasa pemulihan, kunci privat, dan sandi tidak pernah dikirim keluar dari HP.</li>
-      <li>Untuk membaca saldo, harga, dan riwayat, aplikasi menghubungi node publik jaringan ${jar.nama} (${jar.rpc.map((u) => new URL(u).host).join(', ')}). Node itu melihat alamat wallet publik yang ditanyakan, seperti semua wallet.</li>
+      <li>Untuk membaca saldo, harga, riwayat, dan NFT, aplikasi menghubungi node publik jaringan ${jar.nama} (${jar.rpc.map((u) => new URL(u).host).join(', ')}). Node itu melihat alamat wallet publik yang ditanyakan, seperti semua wallet.</li>
+      <li>Untuk memeriksa versi terbaru dan memuat daftar situs cabang serta Pasar NFT, aplikasi mengambil berkas publik dari unduh.axto.dev. Permintaan itu tidak memuat alamat wallet atau data pribadi apa pun.</li>
+      <li>Tautan situs cabang dan halaman NFT dibuka di peramban HP, bukan di dalam wallet.</li>
       <li>Transaksi yang kamu setujui dikirim ke jaringan ${jar.nama} dan menjadi publik di blockchain.</li>
       <li>Kamera hanya dipakai saat kamu memindai kode QR, dan gambarnya tidak disimpan.</li>
       <li>Data aplikasi (wallet terenkripsi, setelan, riwayat) tersimpan di HP dan terhapus bila aplikasi dihapus. Cadangan otomatis Android dimatikan untuk data ini.</li>
@@ -1207,6 +1370,77 @@ const AKSI = {
   tab: (el) => {
     S.tab = el.dataset.tab;
     gambar();
+  },
+  // ---- pembaruan aplikasi
+  perbarui: () => {
+    const info = S.pembaruan.info;
+    if (!adaPembaruan(info, VERSI)) return;
+    bukaLembar(h`<h3>Perbarui AXTO Wallet</h3>
+      <div class="rinci"><div class="r"><span>Versi sekarang</span><span>${VERSI}</span></div><div class="r"><span>Versi baru</span><span class="emas tebal">${info.versi}</span></div>${
+        info.ukuran ? h`<div class="r"><span>Ukuran</span><span>${(info.ukuran / 1_048_576).toFixed(1).replace('.', ',')} MB</span></div>` : ''
+      }</div>
+      <ol class="langkah">
+        <li>Ketuk <b>Unduh pembaruan</b>. Berkas APK resmi dari unduh.axto.dev terbuka di peramban.</li>
+        <li>Buka berkas yang terunduh, lalu pilih <b>Perbarui</b>.</li>
+        <li>Buka AXTO Wallet lagi dan masuk dengan sandi yang sama.</li>
+      </ol>
+      <div class="peringatan">Wallet, sandi, dan datamu tetap ada: pembaruan ditandatangani dengan kunci yang sama, dan Android menolak berkas yang ditandatangani kunci lain. Pastikan frasa pemulihan sudah dicatat di kertas.</div>
+      <div class="jarak"></div>
+      <button class="tombol utama" data-aksi="unduh-pembaruan">Unduh pembaruan</button>
+      <button class="tombol garis" data-aksi="tutup-lembar">Nanti</button>`);
+  },
+  'unduh-pembaruan': () => {
+    const info = S.pembaruan.info;
+    if (info?.url) jb.buka(info.url);
+    tutupLembar();
+  },
+  'periksa-pembaruan': async () => {
+    if (S.pembaruan.memuat) return;
+    await pembaruanBilaPerlu({ paksa: true });
+    if (adaPembaruan(S.pembaruan.info, VERSI)) AKSI.perbarui();
+    else if (S.pembaruan.galat) kabar(S.pembaruan.galat, 'merah');
+    else kabar('AXTO Wallet sudah versi terbaru.');
+  },
+  // ---- Pasar NFT & NFT milik
+  'acak-pasar': () => {
+    S.pasar = acakPasar(S.katalog);
+    gambar();
+  },
+  'pasar-situs': (el) => {
+    const s = S.katalog?.situs.find((x) => x.id === el.dataset.situs);
+    if (!s) return;
+    if (s.buka) return jb.buka(s.url);
+    bukaLembar(h`<h3>${s.nama}</h3>
+      <p class="redup tengah">Situs cabang NFT AXTO ini sedang disiapkan. Begitu dibuka, NFT-nya tampil di Pasar NFT wallet ini dengan sendirinya, dan NFT yang kamu beli langsung masuk ke tab NFT.</p>
+      <div class="jarak"></div>
+      <button class="tombol garis" data-aksi="tutup-lembar">Tutup</button>`);
+  },
+  'pasar-item': (el) => {
+    const p = S.katalog?.pasar.find((x) => x.id === el.dataset.id);
+    const s = p && S.katalog.situs.find((x) => x.id === p.situs);
+    if (!p || !s) return;
+    const axto = usdKeAxto(p.usd);
+    bukaLembar(h`<div class="nft-besar">${gambarNft(p.gambar, s.nama, p.judul)}</div>
+      <h3>${p.judul}</h3>
+      <div class="rinci"><div class="r"><span>Situs</span><span>${s.nama}</span></div>${p.tingkat ? h`<div class="r"><span>Tingkat</span><span>${p.tingkat}</span></div>` : ''}<div class="r"><span>Harga</span><span class="emas tebal">${fmtUsd(p.usd)}</span></div>${
+        axto ? h`<div class="r"><span>Dalam AXTO (perkiraan)</span><span>≈ ${fmtJumlah(axto)} AXTO</span></div>` : ''
+      }</div>
+      <p class="redup mini">Harga tetap dalam USD. Bila dibayar dengan AXTO, jumlahnya mengikuti harga kolam AXTO/USDC saat membeli.</p>
+      <button class="tombol utama" data-aksi="buka" data-url="${p.url}">Lihat & beli di ${s.nama}</button>
+      <button class="tombol garis" data-aksi="buka" data-url="${s.url}">Buka ${s.nama}</button>`);
+  },
+  'nft-item': (el) => {
+    const k = koleksiDaftar().find((x) => x.id === el.dataset.koleksi);
+    const id = el.dataset.id;
+    if (!k || !/^\d{1,78}$/.test(id)) return;
+    const halaman = isiTemplat(k.halaman, id);
+    bukaLembar(h`<div class="nft-besar">${gambarNft(isiTemplat(k.gambar, id), `#${id}`, `${k.nama} #${id}`)}</div>
+      <h3>${k.nama} #${id}</h3>
+      <div class="rinci"><div class="r"><span>Situs</span><span>${namaSitus(k.situs)}</span></div><div class="r"><span>Kontrak</span><span class="mono kecil">${pendek(k.kontrak)}</span></div><div class="r"><span>Nomor token</span><span class="mono kecil bisa-pilih">${id}</span></div><div class="r"><span>Jaringan</span><span>${jar.nama}</span></div></div>
+      <div class="jarak"></div>
+      ${halaman ? h`<button class="tombol utama" data-aksi="buka" data-url="${halaman}">Lihat di ${namaSitus(k.situs)}</button>` : ''}
+      <button class="tombol garis" data-aksi="buka" data-url="${jar.penjelajah}/nft/${k.kontrak}/${id}">Lihat di BaseScan</button>
+      <button class="tombol garis" data-aksi="salin" data-teks="${k.kontrak}">Salin alamat kontrak</button>`);
   },
   token: (el) => {
     const s = el.dataset.simbol;
@@ -1684,6 +1918,15 @@ async function tukarYakin() {
 }
 
 // ---------------------------------------------------------------- pengikat peristiwa
+// gambar NFT yang gagal dimuat (alamat mati, jaringan putus) dibuang — bingkai berwarna di belakangnya tetap tampil
+document.addEventListener(
+  'error',
+  (e) => {
+    const t = e.target;
+    if (t && t.tagName === 'IMG' && t.parentNode?.classList?.contains('gambar-nft')) t.remove();
+  },
+  true,
+);
 app.addEventListener('click', (e) => {
   const el = e.target.closest('[data-aksi]');
   if (!el) return;
