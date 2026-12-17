@@ -1,0 +1,91 @@
+name: Koin — AXTO Wallet (APK)
+
+# Menguji dan membangun AXTO Wallet (Android). Di cabang utama, APK ditandatangani dengan kunci tetap dari brankas R2
+# lalu diterbitkan ke https://unduh.axto.dev (bucket R2 publik, gratis). Tidak ada kunci, sandi, alamat wallet
+# atau hash transaksi yang ditulis ke log.
+
+on:
+  push:
+    branches: [ccr-9ef9a045-gmv4m2]
+    paths:
+      - 'koin-axto/wallet/**'
+      - '.github/workflows/koin-wallet.yml'
+  pull_request:
+    paths:
+      - 'koin-axto/wallet/**'
+      - '.github/workflows/koin-wallet.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    concurrency:
+      # Penerbitan selalu berurutan (kunci tanda tangan dibuat sekali saja); PR boleh dibatalkan oleh push berikutnya.
+      group: koin-wallet-${{ github.event_name == 'pull_request' && github.ref || 'terbit' }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    defaults:
+      run:
+        working-directory: koin-axto/wallet
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: koin-axto/wallet/package-lock.json
+
+      - name: Uji dompet (brankas, format, rute tukar)
+        run: npm ci && npm test
+
+      - name: Bangun aplikasi web
+        run: node scripts/bangun.mjs --android
+
+      - uses: gradle/actions/wrapper-validation@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+          cache-dependency-path: |
+            koin-axto/wallet/android/**/*.gradle
+            koin-axto/wallet/android/gradle/wrapper/gradle-wrapper.properties
+
+      - name: Android SDK
+        run: |
+          sdk="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$sdk" --licenses > /dev/null || true
+          "$sdk" --install "platforms;android-35" "build-tools;35.0.0" > /dev/null
+
+      - name: Bangun APK
+        working-directory: koin-axto/wallet/android
+        run: ./gradlew --no-daemon assembleRelease
+
+      - name: Periksa secret Cloudflare
+        id: cf
+        if: github.event_name != 'pull_request'
+        run: |
+          if [ -n "$CLOUDFLARE_API_KEY" ] && [ -n "$CLOUDFLARE_EMAIL" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Secret Cloudflare belum lengkap — APK dibangun tetapi tidak diterbitkan."
+          fi
+        env:
+          CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+          CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Tanda tangani & terbitkan ke unduh.axto.dev
+        if: steps.cf.outputs.ok == 'true'
+        run: bash scripts/terbit-apk.sh android/app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/terbit"
+        env:
+          CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+          CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

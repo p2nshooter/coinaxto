@@ -1,0 +1,20 @@
+// Maven Central lewat mirror Google dulu: runner CI bersama sering ditolak repo.maven.apache.org (HTTP 429).
+// Mirror ini salinan resmi Maven Central (isi sama, diperiksa checksum oleh Gradle); Maven Central tetap cadangan.
+pluginManagement {
+    repositories {
+        google()
+        maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }
+        mavenCentral()
+    }
+}
+rootProject.name = 'axto-wallet'
+include ':app'
