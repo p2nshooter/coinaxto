@@ -1,0 +1,41 @@
+name: AXTO Coin — gas Treasury & jalankan tambah suplai
+
+# Pemilik, 17 Des 2026: „Kasih aja pengumuman supply maximal axto 200M, tambahin di treasury nya 100M lg biar 190M yg d
+# treasury“ · „Kok g ada gas yg muncul, d treasury jg blm masuk yg 100M nya“.
+# gas: kirim sedikit ETH dari wallet gas toko ke Treasury, agar Treasury bisa menandatangani pengumuman di axto.dev/supply.
+# jalankan (juga otomatis tiap jam): cetak tambahan suplai yang sudah diumumkan begitu jeda 7 harinya lewat — fungsi ini boleh
+# dipanggil siapa pun dan isinya sudah terkunci di kontrak. Log publik: tanpa alamat dompet dan tanpa hash transaksi.
+on:
+  workflow_dispatch:
+    inputs:
+      langkah:
+        description: "gas = kirim ETH gas ke Treasury · jalankan = cetak suplai yang jedanya sudah lewat"
+        type: choice
+        options: ["gas", "jalankan"]
+        default: "gas"
+  schedule:
+    - cron: "17 * * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: koin-suplai
+  cancel-in-progress: false
+
+jobs:
+  suplai:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      # wallet gas toko: kunci yang sama dengan penerbitan token dan pemindahan voucher (pemilik, 16 Des 2026)
+      KUNCI: ${{ secrets.PENJUAL_PRIVATE_KEY || secrets.GAS_WALLET_TOKO_PRIVATE_KEY }}
+      LANGKAH: ${{ inputs.langkah || 'jalankan' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: node koin-axto/market/koin-suplai.mjs
