@@ -207,3 +207,27 @@ h2.bagian a, h2.bagian button { font-size: 15px; color: var(--emas); font-weight
 .lencana svg { width: 46px; height: 46px; display: block; }
 .hasil-tukar { font-size: 32px; font-weight: 700; }
 .tukar-kotak .baris { min-height: 48px; }
+
+/* NFT: kisi dua kolom, kartu, bingkai persegi (padding-top: bekerja juga di WebView lama), warna pengganti gambar */
+.kisi-nft { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.nft-kartu { background: var(--kartu); border-radius: 18px; padding: 8px; text-align: left; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.nft-ket { padding: 0 4px 4px; min-width: 0; }
+.nft-ket > div + div { margin-top: 2px; }
+.gambar-nft { position: relative; width: 100%; padding-top: 100%; border-radius: 12px; overflow: hidden; background: var(--kartu2); }
+.gambar-nft > span, .gambar-nft > img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+.gambar-nft > span { display: flex; align-items: center; justify-content: center; padding: 10px; text-align: center; font-weight: 700; font-size: 15px; color: #fff; word-break: break-word; text-shadow: 0 1px 2px rgba(0, 0, 0, .35); }
+.gambar-nft > img { object-fit: cover; display: block; background: var(--kartu2); }
+.nft-besar { width: min(62vw, 250px); margin: 0 auto 14px; }
+.nft-besar .gambar-nft { border-radius: 18px; }
+.warna-0 { background: linear-gradient(135deg, #f5c451, #a16207); }
+.warna-1 { background: linear-gradient(135deg, #38bdf8, #1d4ed8); }
+.warna-2 { background: linear-gradient(135deg, #34d399, #047857); }
+.warna-3 { background: linear-gradient(135deg, #f472b6, #9d174d); }
+.warna-4 { background: linear-gradient(135deg, #a78bfa, #5b21b6); }
+.warna-5 { background: linear-gradient(135deg, #fb923c, #c2410c); }
+.warna-6 { background: linear-gradient(135deg, #2dd4bf, #0f766e); }
+.warna-7 { background: linear-gradient(135deg, #f87171, #991b1b); }
+.warna-8 { background: linear-gradient(135deg, #94a3b8, #334155); }
+.warna-9 { background: linear-gradient(135deg, #facc15, #4d7c0f); }
+.langkah { padding-left: 22px; margin: 16px 0; color: #cbd5e1; font-size: 15.5px; }
+.langkah li + li { margin-top: 8px; }

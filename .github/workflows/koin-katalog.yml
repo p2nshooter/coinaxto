@@ -1,0 +1,74 @@
+name: Koin — katalog Pasar NFT (AXTO Wallet)
+
+# Memeriksa katalog AXTO Wallet (situs cabang, koleksi NFT, Pasar NFT) dan, di cabang utama, menerbitkannya ke
+# https://unduh.axto.dev/katalog.json (bucket R2 publik, gratis). Aplikasi membacanya sendiri — situs, koleksi dan NFT
+# baru tampil tanpa memperbarui APK. Hanya data publik; tidak ada kunci, alamat wallet atau hash transaksi di log.
+
+on:
+  push:
+    branches: [ccr-9ef9a045-gmv4m2]
+    paths:
+      - 'koin-axto/wallet/katalog/**'
+      - 'koin-axto/wallet/src/katalog.js'
+      - 'koin-axto/wallet/scripts/periksa-katalog.mjs'
+      - 'koin-axto/wallet/scripts/terbit-katalog.sh'
+      - 'koin-axto/wallet/scripts/cors-unduh.json'
+      - '.github/workflows/koin-katalog.yml'
+  pull_request:
+    paths:
+      - 'koin-axto/wallet/katalog/**'
+      - 'koin-axto/wallet/src/katalog.js'
+      - 'koin-axto/wallet/scripts/periksa-katalog.mjs'
+      - 'koin-axto/wallet/scripts/terbit-katalog.sh'
+      - 'koin-axto/wallet/scripts/cors-unduh.json'
+      - '.github/workflows/koin-katalog.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  katalog:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency:
+      group: koin-katalog-${{ github.event_name == 'pull_request' && github.ref || 'terbit' }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    defaults:
+      run:
+        working-directory: koin-axto/wallet
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: koin-axto/wallet/package-lock.json
+
+      - name: Periksa katalog (sama dengan aplikasi + aturan terbit + kontrak di Base)
+        run: npm ci && node scripts/periksa-katalog.mjs katalog --periksa-rantai
+
+      - name: Periksa secret Cloudflare
+        id: cf
+        if: github.event_name != 'pull_request'
+        run: |
+          if [ -n "$CLOUDFLARE_API_KEY" ] && [ -n "$CLOUDFLARE_EMAIL" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Secret Cloudflare belum lengkap — katalog diperiksa tetapi tidak diterbitkan."
+          fi
+        env:
+          CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+          CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Terbitkan ke unduh.axto.dev
+        if: steps.cf.outputs.ok == 'true'
+        run: bash scripts/terbit-katalog.sh katalog
+        env:
+          CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+          CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

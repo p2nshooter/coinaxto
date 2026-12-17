@@ -1,0 +1,88 @@
+{
+  "skema": 1,
+  "terbit": "2026-12-17T00:00:00Z",
+  "situs": [
+    {
+      "id": "nfts",
+      "nama": "nfts.my.id",
+      "ket": "Situs cabang NFT AXTO",
+      "url": "https://nfts.my.id",
+      "jenis": "cabang",
+      "buka": false
+    },
+    {
+      "id": "1th",
+      "nama": "1th.my.id",
+      "ket": "Situs cabang NFT AXTO",
+      "url": "https://1th.my.id",
+      "jenis": "cabang",
+      "buka": false
+    },
+    {
+      "id": "2th",
+      "nama": "2th.my.id",
+      "ket": "Situs cabang NFT AXTO",
+      "url": "https://2th.my.id",
+      "jenis": "cabang",
+      "buka": false
+    },
+    {
+      "id": "3th",
+      "nama": "3th.my.id",
+      "ket": "Situs cabang NFT AXTO",
+      "url": "https://3th.my.id",
+      "jenis": "cabang",
+      "buka": false
+    },
+    {
+      "id": "4th",
+      "nama": "4th.my.id",
+      "ket": "Situs cabang NFT AXTO",
+      "url": "https://4th.my.id",
+      "jenis": "cabang",
+      "buka": false
+    },
+    {
+      "id": "5th",
+      "nama": "5th.my.id",
+      "ket": "Situs cabang NFT AXTO",
+      "url": "https://5th.my.id",
+      "jenis": "cabang",
+      "buka": false
+    },
+    {
+      "id": "6th",
+      "nama": "6th.my.id",
+      "ket": "Situs cabang NFT AXTO",
+      "url": "https://6th.my.id",
+      "jenis": "cabang",
+      "buka": false
+    },
+    {
+      "id": "7th",
+      "nama": "7th.my.id",
+      "ket": "Situs cabang NFT AXTO",
+      "url": "https://7th.my.id",
+      "jenis": "cabang",
+      "buka": false
+    },
+    {
+      "id": "8th",
+      "nama": "8th.my.id",
+      "ket": "Situs cabang NFT AXTO",
+      "url": "https://8th.my.id",
+      "jenis": "cabang",
+      "buka": false
+    },
+    {
+      "id": "9th",
+      "nama": "9th.my.id",
+      "ket": "Situs cabang NFT AXTO",
+      "url": "https://9th.my.id",
+      "jenis": "cabang",
+      "buka": false
+    }
+  ],
+  "koleksi": [],
+  "pasar": []
+}

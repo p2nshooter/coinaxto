@@ -48,7 +48,8 @@ import java.util.concurrent.TimeUnit;
  * Keamanan:
  * - FLAG_SECURE: tidak bisa di-screenshot / direkam, pratinjau "aplikasi terbaru" kosong.
  * - Tidak ada akses berkas, tidak ada jendela baru, tidak membuka situs luar di dalam aplikasi (tautan → peramban sistem).
- * - Jaringan hanya ke host aset sendiri dan node publik Base (sama dengan CSP halaman); host lain ditolak di sini juga.
+ * - Jaringan hanya ke host aset sendiri, node publik Base, dan unduh.axto.dev (versi terbaru, katalog Pasar NFT dan
+ *   gambarnya — hanya dibaca, tanpa alamat wallet atau data pribadi); sama dengan CSP halaman, host lain ditolak di sini juga.
  * - Jembatan JS hanya salin/tempel/bagikan/buka tautan https/versi — tidak pernah menerima atau menyimpan kunci.
  * - Frasa & kunci privat disegel di halaman (WebCrypto, sandi pengguna); data tidak ikut cadangan/pindah HP.
  */
@@ -57,6 +58,8 @@ public class MainActivity extends Activity {
     private static final String AWAL = "https://" + HOST_ASET + "/www/index.html";
     private static final Set<String> HOST_RPC = new HashSet<>(Arrays.asList(
             "base-rpc.publicnode.com", "mainnet.base.org", "base.llamarpc.com"));
+    /** Berkas publik resmi AXTO Wallet: versi.json, katalog.json, gambar Pasar NFT. */
+    private static final String HOST_UNDUH = "unduh.axto.dev";
     private static final int KODE_KAMERA = 7;
     private static final long HAPUS_PAPAN_KLIP_MS = 60_000;
     private static final int WARNA_LATAR = Color.rgb(0x0B, 0x12, 0x20);
@@ -210,6 +213,7 @@ public class MainActivity extends Activity {
             String host = u.getHost();
             if (HOST_ASET.equals(host) && "https".equals(u.getScheme())) return aset(u.getPath());
             if ("https".equals(u.getScheme()) && host != null && HOST_RPC.contains(host)) return null; // node publik Base
+            if ("https".equals(u.getScheme()) && HOST_UNDUH.equals(host)) return null; // versi, katalog & gambar Pasar NFT
             return kosong(403, "Forbidden");
         }
 
