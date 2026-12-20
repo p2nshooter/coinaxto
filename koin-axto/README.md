@@ -39,3 +39,11 @@ Jaringan Base dulu; jaringan lain sudah disiapkan di `src/jaringan.js` dan diakt
 - CI `.github/workflows/koin-wallet.yml`: uji → bangun APK → `scripts/terbit-apk.sh` menandatangani dengan kunci tetap
   (PKCS#12 terenkripsi di bucket privat, sandi diturunkan dari secret; dibuat sekali, tidak pernah diganti otomatis)
   lalu menerbitkan ke `https://unduh.axto.dev/axto-wallet.apk` + `versi.json` (SHA-256 dan sidik jari sertifikat).
+
+## 20 Des 2026 — AXTO Wallet 1.1.1: kunci otomatis mengikuti pilihan
+
+Pemilik, 18 Des 2026: „timer nya jg cepet bgt ke kunci … bisa kunci otomatis 5, 10–15 menit atau unlock“. Penyebab: saat
+aplikasi kembali dari latar belakang, wallet selalu terkunci bila ditinggal lebih dari 60 detik, apa pun pilihan 1/5/15 menit.
+Kini pilihannya 5, 10, 15 menit atau „Tidak“ (tanpa kunci otomatis), dan berlaku sama untuk didiamkan maupun ditinggal ke
+aplikasi lain (`src/kunci.js`, uji `test/kunci.test.mjs`). Nilai lama (1 menit) atau rusak menjadi 5 menit. „Kunci sekarang“
+dan memulai ulang aplikasi tetap mengunci wallet.
