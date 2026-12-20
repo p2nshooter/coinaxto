@@ -15,6 +15,7 @@ import { bacaJumlah, fmtHarga, fmtJumlah, fmtUsd, pendek, potongDesimal, waktuLa
 import { adaPembaruan, periksa as periksaPembaruan, tersimpan as pembaruanTersimpan } from './pembaruan.js';
 import { acakPasar, isiTemplat, katalogTersimpan, muatKatalog, periksaKatalog, situsCabang } from './katalog.js';
 import { pindaiNft, tokenTersimpan } from './nft.js';
+import { PILIHAN_KUNCI, kunciKarenaDiam, kunciSetelahLatar, labelKunci, menitKunci } from './kunci.js';
 import KATALOG_BAWAAN from '../katalog/katalog.json';
 
 const jar = JARINGAN[JARINGAN_AWAL];
@@ -105,6 +106,7 @@ const S = {
 const UTAMA = new Set(['beranda', 'riwayat', 'jelajah', 'pengaturan']);
 
 const setelan = () => brankas.data()?.setelan || { kunciMenit: 5, slipBps: 100 };
+const kunciMenit = () => menitKunci(setelan().kunciMenit);
 const dompetAktif = () => {
   const d = brankas.data();
   return d?.dompet.find((x) => x.id === d.aktif) || d?.dompet[0] || null;
@@ -218,19 +220,21 @@ async function jalankan(fn) {
 // ---------------------------------------------------------------- kunci otomatis
 let aktifTerakhir = Date.now();
 let tersembunyiSejak = 0;
-['pointerdown', 'keydown', 'input'].forEach((ev) => addEventListener(ev, () => (aktifTerakhir = Date.now()), true));
+['pointerdown', 'keydown', 'input', 'scroll'].forEach((ev) => addEventListener(ev, () => (aktifTerakhir = Date.now()), true));
+// Pilihan „Kunci otomatis“ (5/10/15 menit atau tanpa kunci) berlaku sama untuk didiamkan dan ditinggal ke aplikasi lain.
 setInterval(() => {
   if (S.sibuk > 0) return; // jangan mengunci di tengah penandatanganan / menunggu konfirmasi
-  if (brankas.terbuka && Date.now() - aktifTerakhir > setelan().kunciMenit * 60_000) kunciSekarang('Terkunci otomatis karena tidak dipakai.');
+  if (brankas.terbuka && kunciKarenaDiam(kunciMenit(), Date.now() - aktifTerakhir)) kunciSekarang('Terkunci otomatis karena tidak dipakai.');
 }, 10_000);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     tersembunyiSejak = Date.now();
     hentikanPindai();
-  } else if (brankas.terbuka && tersembunyiSejak && Date.now() - tersembunyiSejak > 60_000 && S.sibuk === 0) {
-    kunciSekarang();
-  } else if (brankas.terbuka && S.layar === 'beranda') {
-    muatRingkasan({ diam: true });
+  } else if (brankas.terbuka && tersembunyiSejak && kunciSetelahLatar(kunciMenit(), Date.now() - tersembunyiSejak) && S.sibuk === 0) {
+    kunciSekarang('Terkunci otomatis karena aplikasi ditinggalkan.');
+  } else if (brankas.terbuka) {
+    aktifTerakhir = Date.now(); // kembali sebelum batas: hitungan diam mulai dari sekarang, bukan dari sentuhan terakhir sebelum pergi
+    if (S.layar === 'beranda') muatRingkasan({ diam: true });
   }
 });
 function kunciSekarang(pesan) {
@@ -1037,7 +1041,7 @@ LAYAR.pengaturan = () => {
   <h2 class="bagian">Keamanan</h2>
   <div class="kartu daftar">
     <button class="akt" data-aksi="ke" data-ke="ganti-sandi"><div class="bulat">${I.kunci}</div><div class="tumbuh judul">Ganti sandi</div>${I.kanan}</button>
-    <div class="akt"><div class="bulat">${I.jam}</div><div class="tumbuh"><div class="judul">Kunci otomatis</div><div class="pil">${[1, 5, 15].map((m) => h`<button class="${m === d.setelan.kunciMenit ? 'aktif' : ''}" data-aksi="kunci-menit" data-m="${m}">${m} menit</button>`)}</div></div></div>
+    <div class="akt"><div class="bulat">${I.jam}</div><div class="tumbuh"><div class="judul">Kunci otomatis</div><div class="pil">${PILIHAN_KUNCI.map((m) => h`<button class="${m === menitKunci(d.setelan.kunciMenit) ? 'aktif' : ''}" data-aksi="kunci-menit" data-m="${m}">${labelKunci(m)}</button>`)}</div>${menitKunci(d.setelan.kunciMenit) === 0 ? h`<div class="redup mini">Tidak dikunci otomatis: selama wallet terbuka, siapa pun yang memegang HP ini bisa mengirim dana. Wallet tetap terkunci setiap aplikasi dimulai ulang.</div>` : h`<div class="redup mini">Terkunci bila tidak disentuh atau ditinggal ke aplikasi lain selama ${menitKunci(d.setelan.kunciMenit)} menit.</div>`}</div></div>
     <button class="akt" data-aksi="kunci-sekarang"><div class="bulat">${I.kunci}</div><div class="tumbuh judul">Kunci sekarang</div></button>
   </div>
   <h2 class="bagian">Jaringan</h2>
@@ -1542,7 +1546,8 @@ const AKSI = {
   'tukar-lanjut': () => jalankan(tukarLanjut),
   'tukar-yakin': () => jalankan(tukarYakin),
   'kunci-menit': (el) => {
-    brankas.ubah((d) => (d.setelan.kunciMenit = Number(el.dataset.m)));
+    brankas.ubah((d) => (d.setelan.kunciMenit = menitKunci(el.dataset.m)));
+    aktifTerakhir = Date.now();
     gambar();
   },
   'kunci-sekarang': () => kunciSekarang(),
